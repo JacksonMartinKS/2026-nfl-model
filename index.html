@@ -343,6 +343,24 @@
     .sim-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-muted); }
     .sim-line b { color: var(--text); }
     .sim-bracket { padding: 2px 14px 16px; container-type: inline-size; }
+    .so-wrap { padding: 2px 14px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; }
+    .so-conf { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 6px; }
+    .so-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 8px; }
+    .so-row + .so-row { margin-top: 5px; }
+    .so-row.so-wc { margin-top: 12px; }
+    .so-lab { font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .so-bar { display: flex; gap: 2px; height: 30px; border-radius: 5px; overflow: hidden; background: var(--toggle-bg); }
+    .so-seg { flex: 0 1 0; min-width: 0; background: var(--tc); display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
+    .so-seg.so-oth { background: var(--border-dark); }
+    .so-seg .tchip { flex: none; font-size: 0.66rem; min-width: 2.9em; padding: 1px 4px 3px; box-shadow: inset 0 -2px 0 var(--ts), 0 0 0 1.5px rgba(255, 255, 255, 0.75); }
+    .so-seg b { color: #fff; font-size: 0.76rem; font-weight: 800; font-variant-numeric: tabular-nums;
+      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 -1px 0 #000, 0 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000; }
+    @media (max-width: 760px) {
+      .so-wrap { grid-template-columns: minmax(0, 1fr); }
+      .so-row { grid-template-columns: 22px minmax(0, 1fr); gap: 6px; }
+      .so-seg .tchip { font-size: 0.6rem; min-width: 0; padding: 1px 3px 3px; letter-spacing: 0.02em; }
+      .so-seg b { font-size: 0.7rem; }
+    }
     .bk { position: relative; --c: 16px; height: 322px; }
     .bk-full { --w: calc((100% - 6 * var(--c)) / 7); }
     .bk-half .tchip { font-size: 0.62rem; padding-inline: 3px; }
@@ -802,6 +820,10 @@
     <div class="card table-card">
       <div class="table-head"><div><h2 class="table-title">Playoffs</h2><div class="table-sub">Higher seed at home · the No. 1 seed hosts the lowest seed left after the Wild Card round · Super Bowl at a neutral site</div></div></div>
       <div class="sim-bracket" id="simBracket"></div>
+    </div>
+    <div class="card table-card">
+      <div class="table-head"><div><h2 class="table-title">Seed odds</h2><div class="table-sub" id="seedOddsSub"></div></div></div>
+      <div class="so-wrap" id="seedOdds"></div>
     </div>
     <div class="card table-card">
       <div class="table-head"><div><h2 class="table-title">Final standings</h2><div class="table-sub">Playoff seed on the left · point differential includes games already played</div></div></div>
@@ -2298,7 +2320,35 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   function ordinal(n) { return n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"); }
   function recTxt(r) { return r[0] + "-" + r[1] + (r[2] ? "-" + r[2] : ""); }
   function winSc(x) { var hw = x.w === x.h; return [hw ? x.s[1] : x.s[0], hw ? x.s[0] : x.s[1]]; }
+  var seedOddsDone = false;
+  function renderSeedOdds() {
+    if (seedOddsDone) return;
+    seedOddsDone = true;
+    var W = WEEKS[LAST], LBL = 0.15, MIN = 0.02, h = "";
+    ["AFC", "NFC"].forEach(function (cf) {
+      var ts = D.teams.filter(function (t) { return t.conf === cf; });
+      h += '<div><div class="so-conf">' + cf + "</div>";
+      for (var k = 0; k < 7; k++) {
+        var rows = ts.map(function (t) { return [t, W.teams[t.abbr][6][k]]; }).sort(function (x, y) { return x[0].abbr < y[0].abbr ? -1 : 1; });
+        var segs = "", oth = 0, othN = [];
+        rows.forEach(function (r) {
+          var p = r[1], c = TC[r[0].abbr] || ["#475569"];
+          if (p < MIN) { if (p > 0) { oth += p; othN.push(r[0].abbr + " " + pct(p)); } return; }
+          segs += '<div class="so-seg" style="flex-grow:' + p.toFixed(4) + ";--tc:" + c[0] + '" title="' + r[0].name + ": " + pct(p) + '">' +
+            (p >= LBL ? chip(r[0].abbr) : "") + "</div>";
+        });
+        if (oth > 0) segs += '<div class="so-seg so-oth" style="flex-grow:' + oth.toFixed(4) + '" title="Others: ' + othN.join(", ") + '"></div>';
+        h += '<div class="so-row' + (k === 4 ? " so-wc" : "") + '"><div class="so-lab">#' + (k + 1) + '</div><div class="so-bar" role="img" aria-label="' + cf + " #" + (k + 1) + " seed: " +
+          rows.filter(function (r) { return r[1] >= 0.005; }).map(function (r) { return r[0].abbr + " " + pct(r[1]); }).join(", ") + '">' + segs + "</div></div>";
+      }
+      h += "</div>";
+    });
+    $("seedOdds").innerHTML = h;
+    $("seedOddsSub").textContent = "Chance each team finishes with each seed" + (D.nSims ? ", from " + D.nSims.toLocaleString("en-US") + " simulated seasons" : "") +
+      " (" + W.label + ") · teams at 15% or more are labeled, in alphabetical order; hover any slice for its percentage · grey is teams under 2%";
+  }
   function renderSim() {
+    renderSeedOdds();
     if (!EN || !simModel) return;
     if (!SIM) { runSim(); return; }
     var sel = state.team, seedOf = {}, conf = {}, RND = ["Wild Card", "Wild Card", "Wild Card", "Divisional", "Divisional", "Conference"];
