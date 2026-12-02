@@ -706,16 +706,16 @@
           <div class="view-toggle" role="group" aria-label="Game order">
             <button class="toggle-btn active" type="button" data-gsort="time">Kickoff</button>
             <button class="toggle-btn" type="button" data-gsort="gqi">Game quality</button>
-            <button class="toggle-btn" type="button" data-gsort="lev">Leverage</button>
+            <button class="toggle-btn" type="button" data-gsort="lev">Playoff leverage</button>
             <button class="toggle-btn" type="button" data-gsort="mw">Must-watch</button>
             <button class="toggle-btn" type="button" data-gsort="tank">Tank Bowl</button>
           </div>
         </div>
       </div>
       <div class="games-list" id="gamesList"></div>
-      <div class="table-foot" id="gamesFootGqi" hidden><strong>Game quality</strong> (0 to 100) blends how close the game should be (45%), how good both teams are (47%) and both starting quarterbacks (8%). Team and QB scores use a harmonic mean, so one great team facing a bad one doesn't make a great game.</div>
-      <div class="table-foot" id="gamesFootLev" hidden><strong>Leverage</strong> comes from the season simulations: every team's odds in seasons where the home team wins are compared with seasons where the away team wins, and the probability that changes hands across all 32 teams is added up, with simulation noise stripped out. Playoff odds count 80%, division titles 10% and #1 seeds 10%, each scaled by how many there are (14 playoff spots, 8 division titles, 2 #1 seeds), so the result reads in playoff-odds points.</div>
-      <div class="table-foot" id="gamesFootMw" hidden><strong>Must-watch</strong> (0 to 100) is for games with a lot riding on them that should also be good: the geometric mean of leverage (capped at 100) and game quality, so a game needs both to rank high. A close game between two strong teams with a playoff spot or the #1 seed at stake tops the list; a lopsided game, or one with little at stake, doesn't. Played games keep the numbers they had going in; pick "Season so far" in the week list to rank every game played.</div>
+      <div class="table-foot" id="gamesFootGqi" hidden><strong>Game quality</strong> (0 to 100) blends how close the game should be (45%), how good both teams are (47%) and both starting quarterbacks (8%). Each part is scored 0 to 100. Team and QB scores use a harmonic mean, so one great team facing a bad one doesn't make a great game.</div>
+      <div class="table-foot" id="gamesFootLev" hidden><strong>Playoff leverage</strong> comes from the season simulations: every team's odds in seasons where the home team wins are compared with seasons where the away team wins, and the probability that changes hands across all 32 teams is added up, with simulation noise stripped out. Playoff odds count 80%, division titles 10% and #1 seeds 10%, each scaled by how many there are (14 playoff spots, 8 division titles, 2 #1 seeds), so the result reads in playoff-odds points.</div>
+      <div class="table-foot" id="gamesFootMw" hidden><strong>Must-watch</strong> (0 to 100) is for games with a lot riding on them that should also be good: what's at stake and how good the game should be, combined as the geometric mean of playoff leverage (capped at 100) and game quality, so a game needs both to rank high. A close game between two strong teams with a playoff spot or the #1 seed at stake tops the list; a lopsided game, or one with little at stake, doesn't. Played games keep the numbers they had going in; pick "Season so far" in the week list to rank every game played.</div>
       <div class="table-foot" id="gamesFootTank" hidden><strong>Tank Bowl</strong> measures how much a game moves the top of next year's draft order.</div>
       <div class="table-foot"><strong>Elo</strong> is each team's rating going into the week. <strong>Rest</strong> adjusts for days since the last game (short week or extra rest), <strong>Field</strong> is home-field advantage (smaller at neutral sites), <strong>QB</strong> adjusts for the starting quarterback, and <strong>Travel</strong> for distance traveled. <strong>Game Elo</strong> adds them up, and the gap between the two Game Elos sets the predicted margin and win chance. <strong>GQI</strong> (game quality index, 0–100) rates how strong the matchup is. The tier under each team uses its Elo with the QB adjustment: <span id="tierLegend2"></span>. Past weeks show each game as forecast before kickoff, with the final score and whether the favorite won. Kickoff times are in your time zone.</div>
     </div>
@@ -778,6 +778,14 @@
       </div>
       <div class="table-foot">Each run locks in your picks and simulates the rest of the season with the same model as the main forecast. The arrows compare it with the same number of seasons and the same random draws without your picks, so they show the effect of the picks rather than noise. Picking a future winner also counts as evidence about how good the two teams are: seasons where that result was more likely count for more, the same way the rooting guide works, so the more games you pick, the fewer seasons effectively count. Changing a past result changes the standings, not the Elo ratings that came after it.</div>
     </div>
+    <div class="card table-card" id="wiSeedCard" hidden>
+      <div class="table-head"><div><h2 class="table-title">Seed odds with your picks</h2><div class="table-sub" id="wiSeedSub"></div></div></div>
+      <div class="so-wrap" id="wiSeedOdds"></div>
+    </div>
+    <div class="card table-card">
+      <div class="table-head"><div><h2 class="table-title">Seed odds now</h2><div class="table-sub" id="seedOddsSub"></div></div></div>
+      <div class="so-wrap" id="seedOdds"></div>
+    </div>
   </section>
 
   <section class="main-col" id="rootView" aria-labelledby="rootTitle" hidden>
@@ -820,10 +828,6 @@
     <div class="card table-card">
       <div class="table-head"><div><h2 class="table-title">Playoffs</h2><div class="table-sub">Higher seed at home · the No. 1 seed hosts the lowest seed left after the Wild Card round · Super Bowl at a neutral site</div></div></div>
       <div class="sim-bracket" id="simBracket"></div>
-    </div>
-    <div class="card table-card">
-      <div class="table-head"><div><h2 class="table-title">Seed odds</h2><div class="table-sub" id="seedOddsSub"></div></div></div>
-      <div class="so-wrap" id="seedOdds"></div>
     </div>
     <div class="card table-card">
       <div class="table-head"><div><h2 class="table-title">Final standings</h2><div class="table-sub">Playoff seed on the left · point differential includes games already played</div></div></div>
@@ -1195,7 +1199,7 @@ function nflEngine(m, progress) {
     return win;
   }
 
-  var made = mk(), dwin = mk(), seed1 = mk(), confW = mk(), sbW = mk(), wins = mk(), wsum = 0, w2 = 0, wt = 1;
+  var sdc = [mk(), mk(), mk(), mk(), mk(), mk(), mk()], made = mk(), dwin = mk(), seed1 = mk(), confW = mk(), sbW = mk(), wins = mk(), wsum = 0, w2 = 0, wt = 1;
   for (var s = 0; s < N; s++) {
     for (i = 0; i < n; i++) off[i] = (mult > 0 && (P.sd > 0 || P.rev > 0)) ? mult * (-(P.rev || 0) * (poElo[i] - 1500) + (P.sd > 0 ? P.sd * normal() : 0)) : 0;
     for (var r = 0; r < 10; r++) CUR[r].set(BASE[r]);
@@ -1212,7 +1216,7 @@ function nflEngine(m, progress) {
       var dws = DIVS.map(function (d) { return rankTB(divTeams[cf + " " + d], true)[0]; });
       var others = confTeams[cf].filter(function (t) { return dws.indexOf(t) < 0; });
       var seeds = rankTB(dws, false).concat(rankTB(others, false)).slice(0, 7), pos = {};
-      seeds.forEach(function (t, q) { pos[t] = q; made[t] += wt; if (q < 4) dwin[t] += wt; });
+      seeds.forEach(function (t, q) { pos[t] = q; made[t] += wt; sdc[q][t] += wt; if (q < 4) dwin[t] += wt; });
       seed1[seeds[0]] += wt;
       if (XD) XD.log = [];
       var wc = [poGame(seeds[1], seeds[6]), poGame(seeds[2], seeds[5]), poGame(seeds[3], seeds[4])];
@@ -1235,7 +1239,7 @@ function nflEngine(m, progress) {
     if (progress && (s + 1) % 1000 === 0) progress(s + 1);
   }
   var fr = function (a) { return Array.prototype.map.call(a, function (v) { return v / wsum; }); };
-  return { poff: fr(made), div: fr(dwin), seed1: fr(seed1), conf: fr(confW), sb: fr(sbW), wins: fr(wins), n: N, ess: Math.round(wsum * wsum / w2) };
+  return { poff: fr(made), div: fr(dwin), seed1: fr(seed1), conf: fr(confW), sb: fr(sbW), wins: fr(wins), seeds: sdc.map(fr), n: N, ess: Math.round(wsum * wsum / w2) };
 }
 if (typeof module !== "undefined") module.exports = nflEngine;
 </script>
@@ -1704,7 +1708,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   function gameChips(g) {
     return (state.gsort === "tank" && g.tb != null ? '<span class="gqi" title="Tank Bowl: draft value that changes hands depending on who wins; deciding the #1 pick outright = 100">Tank Bowl' + heatNum(g.tb) + "</span>" : "") +
       (g.mw != null ? '<span class="gqi" title="Must-watch: what\'s at stake combined with how good the game should be, 0 to 100">Must-watch' + heatNum(g.mw) + "</span>" : "") +
-      (g.lv ? '<span class="gqi" title="Playoff leverage: how much playoff value (a berth, plus a bonus for the #1 seed and its bye) changes hands across the league depending on who wins">Leverage' +
+      (g.lv ? '<span class="gqi" title="Playoff leverage: how much playoff value (a berth, plus a bonus for the #1 seed and its bye) changes hands across the league depending on who wins">Playoff leverage' +
         heatNum(g.lx != null ? g.lx : g.lv[0]) + "</span>" : "") +
       '<span class="gqi" title="Game quality index, 0 to 100">GQI' + heatNum(g.q) + "</span>";
   }
@@ -1732,30 +1736,31 @@ if (typeof module !== "undefined") module.exports = nflEngine;
     if (!g.lv) return "";
     var L = g.lv, val = !!D.levV;  // seed-value leverage (V1.6+) or the older weighted blend
     var parts = LEVN.map(function (k) { return k[0] + " <b>" + L[k[1]].toFixed(1) + "</b>"; }).join(" · ");
-    var who = (g.lt || []).filter(function (x) { return Math.abs(x[1]) >= 0.5; }).map(function (x) {
-      return "<span>" + chip(x[0]) + '<span class="lev-d">' + (x[1] > 0 ? "+" : "−") + Math.abs(x[1]).toFixed(val ? 0 : 1) + "</span></span>";
+    var lt = g.lt || [], two = !!(lt.length && lt[0].length > 2);  // [team, value with a home win, with an away win]; older files: [team, change]
+    var who = lt.filter(function (x) { return two ? Math.abs(x[1] - x[2]) >= 0.5 : Math.abs(x[1]) >= 0.5; }).map(function (x) {
+      return "<span>" + chip(x[0]) + '<span class="lev-d">' + (two ? Math.round(x[1]) + " / " + Math.round(x[2]) : (x[1] > 0 ? "+" : "−") + Math.abs(x[1]).toFixed(val ? 0 : 1)) + "</span></span>";
     }).join("");
-    return '<div class="explain"><div class="explain-h">Leverage' + (g.s ? " going in" : "") + "<b>" + Math.round(g.lx != null ? g.lx : L[0]) + "</b></div>" +
-      (val ? "<p>Playoff value that changes hands across the league depending on who wins, in playoff berths ×100. Points of odds that move:</p>"
-        : "<p>Points of odds that change hands across all 32 teams depending on who wins:</p>") + "<div>" + parts + "</div>" +
-      (g.lm != null ? "<div>Expected swing <b>" + Math.round(g.lm) + "</b>: leverage × 4 × " + pct1(1 - g.pa) + " × " + pct1(g.pa) + ", what the odds should actually move once it's played</div>" : "") +
-      (who ? '<div class="lev-who">' + (val ? "Seed value" : "Playoff odds") + ", " + nick(BY[g.h]) + " win vs. " + nick(BY[g.a]) + " win:" + who + "</div>" : "") + "</div>";
+    return '<div class="explain"><div class="explain-h">Playoff leverage' + (g.s ? " going in" : "") + "<b>" + Math.round(g.lx != null ? g.lx : L[0]) + "</b></div>" +
+      "<div>" + parts + "</div>" + (g.lm != null ? "<div>Expected swing <b>" + Math.round(g.lm) + "</b></div>" : "") +
+      (who ? '<div class="lev-who">' + (val ? "Seed value" : "Playoff odds") + ", " + nick(BY[g.h]) + (two ? " win / " : " win vs. ") + nick(BY[g.a]) + " win:" + who + "</div>" : "") + "</div>";
   }
   if (D.levV && $("gamesFootLev")) (function (V) {
     var ord = ["#1 seed", "2nd", "3rd", "4th", "5th", "6th", "7th"], f = function (x) { return String(Math.round(x * 100) / 100); };
-    $("gamesFootLev").innerHTML = "<strong>Leverage</strong> comes from the season simulations. Each final seed is worth a set amount, in playoff berths: " +
+    $("gamesFootLev").innerHTML = "<strong>Playoff leverage</strong> is the playoff value that changes hands across the league depending on who wins, in playoff berths ×100. It comes from the season simulations. Each final seed is worth a set amount, in playoff berths: " +
       V.map(function (v, i) { return ord[i] + " " + f(v) + (i ? "" : " (it comes with the bye)"); }).join(", ") + ", missing the playoffs 0. " +
       "Every team's average seed value in seasons where the home team wins is compared with seasons where the away team wins, and the value that " +
       "changes hands across all 32 teams is added up, with simulation noise stripped out, and multiplied by 100. A game that decides one playoff spot " +
       "outright scores 100; one that decides the #1 seed between two teams that are in either way scores " + Math.round((V[0] - V[1]) * 100) +
       "; one that only swaps two teams between the 2 and 5 seeds scores " + Math.round((V[1] - V[4]) * 100) + ". " +
-      "Each game also shows its expected swing, leverage × 4 × p × (1 − p): how much the odds should actually move once it's played. A coin flip keeps all of its leverage, a 75–25 game keeps 75% and a 90–10 game 36%. Played games keep the numbers from the last forecast before kickoff.";
+      "Each game also shows its expected swing, leverage × 4 × p × (1 − p): how much the odds should actually move once it's played. A coin flip keeps all of its leverage, a 75–25 game keeps 75% and a 90–10 game 36%. Played games keep the numbers from the last forecast before kickoff. " +
+      "On each card, Playoffs, Division and #1 seed are the points of those odds that change hands, and Seed value lists the five most affected teams' average seed value " +
+      "(×100, so a sure #1 seed is " + Math.round(V[0] * 100) + " and a sure wild card " + Math.round(V[6] * 100) + ") with a home win / with an away win.";
   })(D.levV);
   function pct1(p) { return (Math.round(p * 1000) / 10).toFixed(1) + "%"; }
   function mwExplain(g) {
     if (g.mw == null) return "";
     return '<div class="explain"><div class="explain-h">Must-watch' + (g.s ? " going in" : "") + "<b>" + Math.round(g.mw) + "</b></div>" +
-      "<p>What's at stake and how good the game should be, combined so a game needs both:</p><div>Leverage <b>" + Math.round(g.lx) +
+      "<div>Playoff leverage <b>" + Math.round(g.lx) +
       "</b> · Game quality <b>" + Math.round(g.q) + "</b>" + (g.lm != null ? " · Expected swing <b>" + Math.round(g.lm) + "</b>" : "") + "</div></div>";
   }
   function pickOwner(t) {
@@ -1765,13 +1770,13 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   function tankExplain(g) {
     if (g.tb == null) return "";
     var X = g.tx || [0, 0, 0];
-    var who = (g.tt || []).map(function (x) {
+    var who = (g.tt || []).filter(function (x) { return Math.abs(x[1] - x[2]) >= 0.05; }).map(function (x) {
       var o = pickOwner(x[0]);
       return "<span>" + chip(x[0]) + '<span class="lev-d">' + x[1].toFixed(1) + " / " + x[2].toFixed(1) + "</span>" +
         (o !== x[0] ? ' <span class="lev-w">(' + o + "'s pick)</span>" : "") + "</span>";
     }).join("");
     return '<div class="explain"><div class="explain-h">Tank Bowl' + (g.s ? " going in" : "") + "<b>" + Math.round(g.tb) + "</b></div>" +
-      "<p>Draft value that changes hands depending on who wins (deciding the #1 pick outright = 100). Points of odds that move:</p><div>#1 pick <b>" +
+      "<div>#1 pick <b>" +
       X[0].toFixed(1) + "</b> · Top 5 <b>" + X[1].toFixed(1) + "</b> · Top 10 <b>" + X[2].toFixed(1) + "</b></div>" +
       (who ? '<div class="lev-who">Average pick, ' + nick(BY[g.h]) + " win / " + nick(BY[g.a]) + " win:" + who + "</div>" : "") + "</div>";
   }
@@ -1782,7 +1787,9 @@ if (typeof module !== "undefined") module.exports = nflEngine;
       (B ? ", with the #1 pick raised to " + f(V[0]) + " (" + f(V[0] - B) + " on the chart)" : "") + ". Picks 19–32 belong to playoff teams and are set by the playoffs, so they all count the same. " +
       "Every pick's average value in seasons where the home team wins is compared with seasons where the away team wins, and the value that changes hands is added up " +
       "(by the team the pick came from, with simulation noise stripped out). A game that decides the #1 pick outright, with the loser picking 2nd, scores 100; swapping " +
-      "the 2nd and 3rd picks scores " + r(2, 3) + ", the 5th and 6th " + r(5, 6) + ", and the 10th and 11th " + r(10, 11) + ". Played games keep the numbers from the last forecast before kickoff.";
+      "the 2nd and 3rd picks scores " + r(2, 3) + ", the 5th and 6th " + r(5, 6) + ", and the 10th and 11th " + r(10, 11) + ". Played games keep the numbers from the last forecast before kickoff. " +
+      "On each card, #1 pick, Top 5 and Top 10 are the points of those odds that change hands (by the team the pick came from), and Average pick lists the five most affected teams' " +
+      "average draft slot with a home win / with an away win.";
   })(D.tankV, D.tankB || 0);
   function gqiExplain(g) {
     var P = g.qp, W = D.gqiW || [0.45, 0.47, 0.08], N = ["Closeness", "Team strength", "Starting QBs"];
@@ -1790,7 +1797,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
     var parts = P.map(function (v, i) { return v == null ? "" : N[i] + " <b>" + v + '</b> <span class="lev-w">(' + Math.round(W[i] * 100) + "%)</span>"; })
       .filter(Boolean).join(" · ");
     return '<div class="explain"><div class="explain-h">Game quality<b>' + Math.round(g.q) + "</b></div><div>" + parts + "</div>" +
-      "<p>Each part is scored 0 to 100: how close the game should be, how good both teams are, and both starting quarterbacks.</p></div>";
+      "</div>";
   }
   function resultHtml(g, homeFav) {
     if (!g.s) return "";
@@ -2120,8 +2127,15 @@ if (typeof module !== "undefined") module.exports = nflEngine;
     renderWiResults();
   }
   function renderWiResults() {
-    if (!wiLast) { $("wiResSub").textContent = "Pick some winners, then run the simulations."; $("wiBody").innerHTML = ""; return; }
+    if (!wiLast) { $("wiResSub").textContent = "Pick some winners, then run the simulations."; $("wiBody").innerHTML = ""; $("wiSeedCard").hidden = true; return; }
     var R = wiLast.res, B = wiBase, involved = {}, nCh = Object.keys(wiLast.picks).length;
+    if (R.seeds) {
+      var ix = function (a) { return ABBR.indexOf(a); };
+      $("wiSeedOdds").innerHTML = seedOddsHtml(function (a, k) { return R.seeds[k][ix(a)]; }, B && B.seeds ? function (a, k) { return B.seeds[k][ix(a)]; } : null);
+      $("wiSeedSub").textContent = "Chance each team finishes with each seed in your what-if run (" + (nCh ? nCh + (nCh === 1 ? " changed game" : " changed games") : "no changes") +
+        "); the hover text also shows the change from no picks" + SO_NOTE;
+      $("wiSeedCard").hidden = false;
+    }
     Object.keys(wiLast.picks).forEach(function (i) { var g = EN.games[i]; involved[g[1]] = involved[g[2]] = 1; });
     $("wiResSub").textContent = (wiLast.key !== JSON.stringify(state.wiPick) ? "Your picks changed since this run, so run it again to update. " : "") +
       (nCh ? nCh + (nCh === 1 ? " changed game" : " changed games") : "No changes") + " · " + R.n.toLocaleString("en-US") + " simulated seasons" +
@@ -2320,35 +2334,36 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   function ordinal(n) { return n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"); }
   function recTxt(r) { return r[0] + "-" + r[1] + (r[2] ? "-" + r[2] : ""); }
   function winSc(x) { var hw = x.w === x.h; return [hw ? x.s[1] : x.s[0], hw ? x.s[0] : x.s[1]]; }
-  var seedOddsDone = false;
-  function renderSeedOdds() {
-    if (seedOddsDone) return;
-    seedOddsDone = true;
-    var W = WEEKS[LAST], LBL = 0.15, MIN = 0.02, h = "";
+  function seedOddsHtml(P, B) {  // P(abbr, seed index) -> chance; B, if given, the no-picks chance for the hover text
+    var LBL = 0.15, MIN = 0.02, h = "";
+    var chg = function (d) { d *= 100; return Math.abs(d) < 0.05 ? "no change" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1) + " pts"; };
     ["AFC", "NFC"].forEach(function (cf) {
-      var ts = D.teams.filter(function (t) { return t.conf === cf; });
+      var ts = TEAMS.filter(function (t) { return t.conf === cf; });
       h += '<div><div class="so-conf">' + cf + "</div>";
       for (var k = 0; k < 7; k++) {
-        var rows = ts.map(function (t) { return [t, W.teams[t.abbr][6][k]]; }).sort(function (x, y) { return x[0].abbr < y[0].abbr ? -1 : 1; });
+        var rows = ts.map(function (t) { return [t, P(t.abbr, k)]; }).sort(function (x, y) { return x[0].abbr < y[0].abbr ? -1 : 1; });
         var segs = "", oth = 0, othN = [];
         rows.forEach(function (r) {
-          var p = r[1], c = TC[r[0].abbr] || ["#475569"];
-          if (p < MIN) { if (p > 0) { oth += p; othN.push(r[0].abbr + " " + pct(p)); } return; }
-          segs += '<div class="so-seg" style="flex-grow:' + p.toFixed(4) + ";--tc:" + c[0] + '" title="' + r[0].name + ": " + pct(p) + '">' +
-            (p >= LBL ? chip(r[0].abbr) : "") + "</div>";
+          var p = r[1], a = r[0].abbr, c = TC[a] || ["#475569"], tip = pct(p) + (B ? " (" + chg(p - B(a, k)) + " vs. no picks)" : "");
+          if (p < MIN) { if (p > 0) { oth += p; othN.push(a + " " + tip); } return; }
+          segs += '<div class="so-seg" style="flex-grow:' + p.toFixed(4) + ";--tc:" + c[0] + '" title="' + r[0].name + ": " + tip + '">' + (p >= LBL ? chip(a) : "") + "</div>";
         });
-        if (oth > 0) segs += '<div class="so-seg so-oth" style="flex-grow:' + oth.toFixed(4) + '" title="Others: ' + othN.join(", ") + '"></div>';
+        if (oth > 0) segs += '<div class="so-seg so-oth" style="flex-grow:' + oth.toFixed(4) + '" title="Under 2%: ' + othN.join(", ") + '"></div>';
         h += '<div class="so-row' + (k === 4 ? " so-wc" : "") + '"><div class="so-lab">#' + (k + 1) + '</div><div class="so-bar" role="img" aria-label="' + cf + " #" + (k + 1) + " seed: " +
           rows.filter(function (r) { return r[1] >= 0.005; }).map(function (r) { return r[0].abbr + " " + pct(r[1]); }).join(", ") + '">' + segs + "</div></div>";
       }
       h += "</div>";
     });
-    $("seedOdds").innerHTML = h;
-    $("seedOddsSub").textContent = "Chance each team finishes with each seed" + (D.nSims ? ", from " + D.nSims.toLocaleString("en-US") + " simulated seasons" : "") +
-      " (" + W.label + ") · teams at 15% or more are labeled, in alphabetical order; hover any slice for its percentage · grey is teams under 2%";
+    return h;
   }
+  var SO_NOTE = " · teams at 15% or more are labeled, in alphabetical order; hover any slice for its percentage · grey is teams under 2%";
+  if ($("seedOdds")) (function () {
+    var W = WEEKS[LAST];
+    $("seedOdds").innerHTML = seedOddsHtml(function (a, k) { return W.teams[a][6][k]; });
+    $("seedOddsSub").textContent = "The current forecast: chance each team finishes with each seed" + (D.nSims ? ", from " + D.nSims.toLocaleString("en-US") + " simulated seasons" : "") +
+      " (" + W.label + ")" + SO_NOTE;
+  })();
   function renderSim() {
-    renderSeedOdds();
     if (!EN || !simModel) return;
     if (!SIM) { runSim(); return; }
     var sel = state.team, seedOf = {}, conf = {}, RND = ["Wild Card", "Wild Card", "Wild Card", "Divisional", "Divisional", "Conference"];
@@ -2479,7 +2494,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   function starterOf(t) { for (var i = 0; i < QB.list.length; i++) if (QB.list[i].t === t && QB.list[i].s === "starter") return QB.list[i]; return null; }
   // Plot-only smoothing: a triangular moving average whose window shrinks at the ends of each run (so the first and
   // latest points stay exact), drawn as a curve. Numbers shown on the page always use the actual values.
-  var QSMOOTH = 3, QSMOOTH_SPARK = 2;
+  var QSMOOTH = 1, QSMOOTH_SPARK = 2;
   function smoothSeries(vals, r) {
     var out = vals.slice(), n = vals.length, i = 0;
     while (i < n) {
@@ -2519,20 +2534,19 @@ if (typeof module !== "undefined") module.exports = nflEngine;
       '<circle r="2.2" cx="' + px(m - 1) + '" cy="' + py(b[1]) + '"/></svg>';
   }
   var QCOLS = {
-    qb: [["n", "Quarterback", "col-team"], ["t", "Team"], ["s", "Status"], ["e", "QB Elo"], ["sp", "Last 20 games", "col-chg", "", 1],
+    qb: [["n", "Quarterback", "col-team"], ["t", "Team"], ["s", "Status"], ["e", "QB Elo"],
       ["a", "vs. team QB", "", "QB Elo minus his team’s rolling QB baseline: the QB adjustment the game model applies when he starts"],
       ["d", "Season Δ", "", "Change since the preseason"], ["g", "GP", "", "Games played this season"], ["gs", "GS", "", "Games started this season"], ["lg", "Last game", "", "", 1]],
-    team: [["t", "Team", "col-team"], ["e", "Team QB Elo"], ["sp", "Last 20 games", "col-chg", "", 1], ["d", "Season Δ", "", "Change since the preseason"],
+    team: [["t", "Team", "col-team"], ["e", "Team QB Elo"], ["d", "Season Δ", "", "Change since the preseason"],
       ["sn", "Starter"], ["se", "Starter Elo"], ["a", "Starter vs. team", "", "The starter’s QB Elo minus the team baseline: the QB adjustment in the game model"]],
     def: [["t", "Team", "col-team"], ["e", "QB Elo allowed", "", "Rolling QB value this defense allows per game, on the QB Elo scale. Lower is tougher."],
-      ["sp", "Last 20 games", "col-chg", "", 1], ["v", "vs. league avg"], ["d", "Season Δ", "", "Change since the preseason"],
+      ["v", "vs. league avg"], ["d", "Season Δ", "", "Change since the preseason"],
       ["lg", "Last game", "", "Opposing QB play in its latest game, on the QB Elo scale", 1]]
   };
   var QFOOT = {
     qb: function () {
       return "QB Elo is the QB ELO v2 rating (3.3 × the rolling QB value) after the latest week in the sheet. “vs. team QB” is his Elo minus his team’s rolling QB baseline, which is the QB adjustment the game model applies when he starts" +
-        (QB.scale !== 1 ? " (scaled by " + QB.scale + ")" : "") + ". Last 20 games plots his QB Elo after each of his last 20 games on a fixed " + QLO + "–" + QHI +
-        " scale; the dashed line is " + QB.avg + ", an average starter. The list covers every QB who has started a " + QYEAR + " game, plus current starters who haven’t yet." + styleNote();
+        (QB.scale !== 1 ? " (scaled by " + QB.scale + ")" : "") + ". The list covers every QB who has started a " + QYEAR + " game, plus current starters who haven’t yet." + styleNote();
     },
     team: function () {
       return "Team QB Elo is each team’s rolling QB baseline: a slow-moving average of the QB play it has gotten, weighted by play share, that reverts toward " + QB.avg +
@@ -2670,6 +2684,15 @@ if (typeof module !== "undefined") module.exports = nflEngine;
       st.sk + " sacks · Rushing " + st.ryd + " yds, " + st.rtd + " TD · " + q.g + (q.g === 1 ? " game" : " games") + "</p>";
     return s;
   }
+  function qbLog(q) {  // his last 10 games: QB Elo after each, and the change from going into it
+    var L = (q.l20 || []).slice(-10);
+    if (!L.length) return "";
+    return '<div class="qp-sec">Last ' + L.length + (L.length === 1 ? " game" : " games") + "</div>" + L.slice().reverse().map(function (x) {
+      var pv = q.h ? q.h[x[0] - 1] : null, ch = pv == null ? null : Math.round(x[1]) - Math.round(pv);
+      return '<div class="qp-row"><span><b>' + wkLab(x[0]) + "</b>" + (x[2] ? " vs " + x[2] : "") + '</span><span class="qp-mut">' +
+        (ch == null ? "" : ch === 0 ? "0" : (ch > 0 ? "+" : "−") + Math.abs(ch)) + '</span><span class="qp-num">' + rnd(x[1]) + "</span></div>";
+    }).join("") + '<p class="chart-note">His QB Elo after each game, and the change from going into it.</p>';
+  }
   function renderQBPane() {
     if (!QB) return;
     var tab = state.qbTab, t, r, e, h, ref, refLab, meta, title, sub, big, bigLab, chartLab, body = "", since = " since " + QB.cols[0].slice(0, 4);
@@ -2681,7 +2704,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
         (q.sty ? '<span class="qp-sty">' + q.sty.join(" · ") + "</span>" : "");
       bigLab = "QB Elo"; big = rnd(q.e); h = q.h; ref = QB.avg; refLab = "Avg starter"; chartLab = "QB Elo" + since;
       meta = [["Rank", "#" + rankOf(QB.list.map(function (x) { return x.e; }), q.e) + " of " + QB.list.length], ["vs. team QB", sgn1(q.a)], ["Since preseason", sgn1(q.e - q.p)]];
-      body = qbBreakdown(q);
+      body = qbLog(q) + qbBreakdown(q);
     } else {
       var src = tab === "team" ? QB.team : QB.def;
       t = state.team; r = src[t];
@@ -2699,6 +2722,11 @@ if (typeof module !== "undefined") module.exports = nflEngine;
           return '<button type="button" class="qp-row" data-qbgo="' + x.n + '"><span><b>' + x.n + '</b> <span class="qb-st ' + x.s + '">' + (QTAG[x.s] || x.s) + '</span></span><span class="qp-mut">' +
             x.gs + (x.gs === 1 ? " start" : " starts") + '</span><span class="qp-num">' + rnd(x.e) + "</span></button>";
         }).join("") + '<p class="chart-note">Pick a quarterback to see where his rating comes from.</p>';
+        var tl = r.log || [];
+        if (tl.length) body += '<div class="qp-sec">Last ' + tl.length + (tl.length === 1 ? " game" : " games") + "</div>" + tl.slice().reverse().map(function (L) {
+          return '<div class="qp-row"><span><b>' + wkLab(L[0]) + "</b> vs " + (L[1] || "—") + '<span class="qp-mut"> · ' + (L[2] || "—") + '</span></span><span class="qp-mut">' +
+            (L[3] == null ? "" : "played " + rnd(L[3])) + '</span><span class="qp-num">' + rnd(L[4]) + "</span></div>";
+        }).join("") + '<p class="chart-note">Played is the QB play in that game on the QB Elo scale; the number on the right is the team QB Elo after it.</p>';
       } else {
         sub = "Pass defense · #" + rankOf(all, e, true) + " of " + all.length + " (1 = toughest)";
         bigLab = "Defense QB Elo Allowed"; big = rnd(e); ref = QB.defAvg || defAvgNow; refLab = "League avg"; chartLab = "Defense QB Elo Allowed" + since;
