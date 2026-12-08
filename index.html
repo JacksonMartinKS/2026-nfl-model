@@ -366,7 +366,6 @@
     .so-ov { font-size: 0.8rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
     .so-ov.so-bye { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); }
     @media (max-width: 760px) { .so-row.so-x { grid-template-columns: 22px minmax(0, 1fr) 42px 42px; } .so-ov { font-size: 0.72rem; } }
-    .so-note { grid-column: 1 / -1; margin: 0; font-size: 0.78rem; color: var(--text-muted); }
     .so-seg .tchip { flex: none; font-size: 0.66rem; min-width: 2.9em; padding: 1px 4px 3px; box-shadow: inset 0 -2px 0 var(--ts), 0 0 0 1.5px rgba(255, 255, 255, 0.75); }
     .so-seg b { color: #fff; font-size: 0.76rem; font-weight: 800; font-variant-numeric: tabular-nums;
       text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 -1px 0 #000, 0 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000; }
@@ -488,6 +487,20 @@
     .met-row { padding: 0 14px 10px; }
     .met-toggle { display: inline-flex; flex-wrap: wrap; }
     .root-cur { padding: 0 14px 10px; font-size: 0.86rem; color: var(--text-muted); }
+    .rbg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; padding: 4px 14px 14px; }
+    .rbg-h { display: flex; align-items: center; gap: 6px; font-size: 0.86rem; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+    .rbg-h span:last-child { margin-left: auto; font-size: 0.74rem; color: var(--text-muted); }
+    .rbg-row { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) 3em; align-items: center; gap: 8px; padding: 3px 0; font-size: 0.82rem; }
+    .rbg-row.mine { font-weight: 800; }
+    .rbg-t { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; }
+    .rbg-bar { height: 10px; border-radius: 3px; background: var(--toggle-bg); overflow: hidden; }
+    .rbg-bar i { display: block; height: 100%; border-radius: 3px; }
+    .rbg-v { text-align: right; font-variant-numeric: tabular-nums; }
+    .rbg-none { grid-column: 1 / -1; margin: 4px 0 0; font-size: 0.8rem; color: var(--text-muted); line-height: 2; }
+    @media (max-width: 760px) {
+      .rbg { gap: 10px 14px; } .rbg-row { grid-template-columns: auto minmax(0, 1fr) 2.6em; gap: 6px; } .rbg-t .t-name { display: none; }
+      .rbg-h { flex-wrap: wrap; font-size: 0.8rem; } .rbg-h b { display: none; } .rbg-h span:last-child { margin-left: 0; width: 100%; }
+    }
     .root-cur b { color: var(--text); }
     .root-table .at { color: var(--text-muted); font-size: 0.7rem; margin: 0 2px; }
     .root-table td.kick { font-size: 0.74rem; color: var(--text-muted); }
@@ -636,6 +649,7 @@
         <button id="btnPageProj" class="toggle-btn active" type="button" data-page="proj">Projections</button>
         <button id="btnPageGames" class="toggle-btn" type="button" data-page="games">Game forecasts</button>
         <button id="btnPageSp" class="toggle-btn" type="button" data-page="sp">Win or lose</button>
+        <button id="btnPageSeeds" class="toggle-btn" type="button" data-page="seeds">Seed odds</button>
         <button id="btnPageWhatif" class="toggle-btn" type="button" data-page="whatif">What-if</button>
         <button id="btnPageSim" class="toggle-btn" type="button" data-page="sim">Simulate</button>
         <button id="btnPageRoot" class="toggle-btn" type="button" data-page="root">Rooting guide</button>
@@ -794,11 +808,13 @@
       <div class="table-foot">Each run locks in your picks and simulates the rest of the season with the same model as the main forecast. The arrows compare it with the same number of seasons and the same random draws without your picks, so they show the effect of the picks rather than noise. Picking a future winner also counts as evidence about how good the two teams are: seasons where that result was more likely count for more, the same way the rooting guide works, so the more games you pick, the fewer seasons effectively count. Changing a past result changes the standings, not the Elo ratings that came after it.</div>
     </div>
     <div class="card table-card" id="wiSeedCard" hidden>
-      <div class="table-head"><div><h2 class="table-title">Seed odds with your picks</h2><div class="table-sub" id="wiSeedSub"></div></div><div class="view-toggle so-tog" role="group" aria-label="Seed columns"><button class="toggle-btn active" type="button" data-som="elo" aria-pressed="true">Opp. Elo</button><button class="toggle-btn" type="button" data-som="win" aria-pressed="false">Win chance</button></div></div>
+      <div class="table-head"><div><h2 class="table-title">Seed odds with your picks</h2></div><div class="view-toggle so-tog" role="group" aria-label="Seed columns"><button class="toggle-btn active" type="button" data-som="elo" aria-pressed="true">Opp. Elo</button><button class="toggle-btn" type="button" data-som="win" aria-pressed="false">Win chance</button></div></div>
       <div class="so-wrap" id="wiSeedOdds"></div>
     </div>
+  </section>
+  <section class="main-col" id="seedsView" aria-labelledby="seedsTitle" hidden>
     <div class="card table-card">
-      <div class="table-head"><div><h2 class="table-title">Seed odds now</h2><div class="table-sub" id="seedOddsSub"></div></div><div class="view-toggle so-tog" role="group" aria-label="Seed columns"><button class="toggle-btn active" type="button" data-som="elo" aria-pressed="true">Opp. Elo</button><button class="toggle-btn" type="button" data-som="win" aria-pressed="false">Win chance</button></div></div>
+      <div class="table-head"><div><h2 class="table-title" id="seedsTitle">Seed odds</h2></div><div class="view-toggle so-tog" role="group" aria-label="Seed columns"><button class="toggle-btn active" type="button" data-som="elo" aria-pressed="true">Opp. Elo</button><button class="toggle-btn" type="button" data-som="win" aria-pressed="false">Win chance</button></div></div>
       <div class="so-wrap" id="seedOdds"></div>
     </div>
   </section>
@@ -811,6 +827,9 @@
           <div class="table-sub" id="rootSub"></div>
         </div>
         <div class="table-controls">
+          <div class="view-toggle" role="group" aria-label="Rooting guide view"><button class="toggle-btn active" type="button" data-rmode="team">By team</button><button class="toggle-btn" type="button" data-rmode="game">By game</button></div>
+          <label class="mini-label" for="rootGame" hidden>Game</label>
+          <select id="rootGame" class="compact" hidden></select>
           <label class="mini-label" for="rootTeam">Team</label>
           <select id="rootTeam" class="compact"></select>
           <label class="mini-label" for="rootWeek">Week</label>
@@ -819,13 +838,14 @@
       </div>
       <div class="met-row"><div class="view-toggle met-toggle" role="group" aria-label="Odds to show" id="rootMet"></div></div>
       <div class="root-cur" id="rootCur"></div>
-      <div class="table-scroll">
+      <div class="rbg" id="rootByGame" hidden></div>
+      <div class="table-scroll" id="rootTableWrap">
         <table class="proj root-table">
           <thead><tr><th class="col-team" scope="col">Game</th><th scope="col">Root for</th><th scope="col">If they win</th><th scope="col">If they lose</th><th scope="col">Swing</th><th scope="col">Kickoff</th></tr></thead>
           <tbody id="rootBody"></tbody>
         </table>
       </div>
-      <div class="table-foot">Root for is the result that helps the selected team more. The arrows show how far that team's odds move from where they are now, in percentage points, and Swing is the gap between the two results. Only games not yet played are listed.</div>
+      <div class="table-foot" id="rootFoot">Root for is the result that helps the selected team more. The arrows show how far that team's odds move from where they are now, in percentage points, and Swing is the gap between the two results. Only games not yet played are listed.</div>
     </div>
   </section>
 
@@ -1924,7 +1944,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   });
   renderThemeToggle();
 
-  var VIEWS = { proj: "projView", games: "gamesView", sp: "spView", whatif: "whatifView", root: "rootView", draft: "draftView", qb: "qbView", sim: "simView" };
+  var VIEWS = { proj: "projView", games: "gamesView", sp: "spView", seeds: "seedsView", whatif: "whatifView", root: "rootView", draft: "draftView", qb: "qbView", sim: "simView" };
   function setPage(pg) {
     var btn = document.querySelector('[data-page="' + pg + '"]');
     state.page = btn && !btn.hidden ? pg : "proj";
@@ -2018,8 +2038,20 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   var METS = [["poff", "Playoffs"], ["div", "Division"], ["seed1", "#1 seed"], ["conf", "Win conf."], ["sb", "Win SB"], ["pick1", "#1 pick"], ["top5", "Top-5 pick"]];
   state.rmet = "poff"; state.spConf = "ALL"; state.spMet = "poff";
   function metName(k) { return METS.filter(function (x) { return x[0] === k; })[0][1]; }
+  state.rmode = "team";
+  function rootWeekGames(wk) {  // a week's unplayed games, each with every team's odds both ways
+    return wk !== F.week ? (D.rootAll || []).filter(function (r) { return r[0] === wk; }).map(function (r) { return { a: r[1], h: r[2], q: r[3], d: r[4] }; }) : F.games;
+  }
+  var ROOT_FOOT_TEAM = null;
   function renderRoot() {
     if (!F) return;
+    var game = state.rmode === "game";
+    ["rootGame"].forEach(function (id) { $(id).hidden = !game; document.querySelector('label[for="' + id + '"]').hidden = !game; });
+    $("rootTeam").hidden = game; document.querySelector('label[for="rootTeam"]').hidden = game;
+    $("rootTableWrap").hidden = game; $("rootByGame").hidden = !game;
+    if (ROOT_FOOT_TEAM == null) ROOT_FOOT_TEAM = $("rootFoot").innerHTML;
+    $("rootFoot").innerHTML = game ? "Each fanbase roots for the result that helps its own odds more; the number is how many percentage points that result is worth to it. Only games not yet played are listed." : ROOT_FOOT_TEAM;
+    if (game) return renderRootGame();
     var t = state.team, mi = F.metrics.indexOf(state.rmet), base = F.base[t][mi];
     var wk = state.rweek || F.week, fut = wk !== F.week;
     $("rootTeam").value = t;
@@ -2042,6 +2074,43 @@ if (typeof module !== "undefined") module.exports = nflEngine;
         '<td class="swing">' + (even ? "–" : (r.swing * 100).toFixed(1) + " pts") + "</td>" +
         '<td class="kick">' + gameDate(wk, r.g.a, r.g.h) + "</td></tr>";
     }).join("");
+  }
+  function renderRootGame() {
+    var mi = F.metrics.indexOf(state.rmet), wk = state.rweek || F.week, fut = wk !== F.week;
+    var games = rootWeekGames(wk), key = function (g) { return g.a + "@" + g.h; };
+    var gw = (D.games || []).filter(function (x) { return x.week === wk; })[0], lev = {};
+    if (gw) gw.list.forEach(function (g) { lev[key(g)] = g.lx || 0; });
+    var sel = $("rootGame");
+    sel.innerHTML = games.map(function (g) { return '<option value="' + key(g) + '">' + g.a + " @ " + g.h + "</option>"; }).join("");
+    if (!games.some(function (g) { return key(g) === state.rgame; }))  // default: the week's highest-leverage game
+      state.rgame = games.length ? key(games.slice().sort(function (x, y) { return (lev[key(y)] || 0) - (lev[key(x)] || 0); })[0]) : null;
+    sel.value = state.rgame || "";
+    $("rootTitle").textContent = "Week " + wk + " rooting guide";
+    $("rootSub").textContent = "How every fanbase should root in one game" + (D.nSims ? " · from " + D.nSims.toLocaleString("en-US") + " simulated seasons" : "");
+    var g = games.filter(function (x) { return key(x) === state.rgame; })[0];
+    if (!g) { $("rootCur").innerHTML = ""; $("rootByGame").innerHTML = '<p class="rbg-none">No games left this week.</p>'; return; }
+    var q = fut ? g.q : g.phw, cl = function (x) { return Math.max(0, Math.min(1, x)); };
+    var rows = ABBR.map(function (t) {
+      var ph, pa;
+      if (fut) { var b = F.base[t][mi], dd = ((g.d[t] || [])[mi] || 0) / 1000; ph = cl(b + (1 - q) * dd); pa = cl(b - q * dd); }
+      else { ph = g.hw[t][mi]; pa = g.aw[t][mi]; }
+      return { t: t, ph: ph, pa: pa, sw: ph - pa };
+    });
+    var forH = rows.filter(function (r) { return r.sw >= 0.0005; }).sort(function (x, y) { return y.sw - x.sw; });
+    var forA = rows.filter(function (r) { return r.sw <= -0.0005; }).sort(function (x, y) { return x.sw - y.sw; });
+    var none = rows.filter(function (r) { return Math.abs(r.sw) < 0.0005; });
+    var mx = Math.max.apply(null, rows.map(function (r) { return Math.abs(r.sw); }).concat([1e-9]));
+    $("rootCur").innerHTML = "Win chance: " + chip(g.a) + " <b>" + pct(1 - q) + "</b> · " + chip(g.h) + " <b>" + pct(q) + "</b>";
+    var col = function (side, list) {
+      return '<div class="rbg-col"><div class="rbg-h">Rooting for ' + chip(side) + " <b>" + nick(BY[side]) + "</b><span>" + list.length + (list.length === 1 ? " fanbase" : " fanbases") + "</span></div>" +
+        list.map(function (r) {
+          return '<div class="rbg-row' + (r.t === state.team ? " mine" : "") + '" title="' + BY[r.t].name + ": " + pct(r.ph) + " if the " + nick(BY[g.h]) + " win, " + pct(r.pa) + " if the " + nick(BY[g.a]) + ' win">' +
+            '<span class="rbg-t">' + chip(r.t) + '<span class="t-name">' + nick(BY[r.t]) + '</span></span><span class="rbg-bar"><i style="width:' + (Math.abs(r.sw) / mx * 100).toFixed(1) +
+            "%;background:" + (TC[r.t] || ["#475569"])[0] + '"></i></span><span class="rbg-v">' + (Math.abs(r.sw) * 100).toFixed(1) + "</span></div>";
+        }).join("") + "</div>";
+    };
+    $("rootByGame").innerHTML = col(g.a, forA) + col(g.h, forH) +
+      (none.length ? '<div class="rbg-none">No real stake: ' + none.map(function (r) { return chip(r.t); }).join(" ") + "</div>" : "");
   }
   function renderSpread() {
     if (!F) return;
@@ -2189,8 +2258,6 @@ if (typeof module !== "undefined") module.exports = nflEngine;
     if (R.seeds) {
       var ix = function (a) { return ABBR.indexOf(a); };
       $("wiSeedOdds").innerHTML = seedOddsHtml(function (a, k) { return R.seeds[k][ix(a)]; }, B && B.seeds ? function (a, k) { return B.seeds[k][ix(a)]; } : null, R.seedOpp);
-      $("wiSeedSub").textContent = "Chance each team finishes with each seed in your what-if run (" + (nCh ? nCh + (nCh === 1 ? " changed game" : " changed games") : "no changes") +
-        "); the hover text also shows the change from no picks" + SO_NOTE;
       $("wiSeedCard").hidden = false;
     }
     Object.keys(wiLast.picks).forEach(function (i) { var g = EN.games[i]; involved[g[1]] = involved[g[2]] = 1; });
@@ -2265,7 +2332,9 @@ if (typeof module !== "undefined") module.exports = nflEngine;
     var rwk = $("rootWeek"), rweeks = [F.week].concat((D.rootAll || []).map(function (r) { return r[0]; })
       .filter(function (w, i, a) { return w > F.week && a.indexOf(w) === i; }).sort(function (x, y) { return x - y; }));
     rwk.innerHTML = rweeks.map(function (w) { return '<option value="' + w + '">Week ' + w + (w === F.week ? " (current)" : "") + "</option>"; }).join("");
-    rwk.addEventListener("change", function () { state.rweek = +rwk.value; renderRoot(); });
+    rwk.addEventListener("change", function () { state.rweek = +rwk.value; state.rgame = null; renderRoot(); });
+    $("rootGame").addEventListener("change", function () { state.rgame = $("rootGame").value; renderRoot(); });
+    bindToggle("rmode", "rmode", renderRoot);
     if (rweeks.length < 2) { rwk.hidden = true; document.querySelector('label[for="rootWeek"]').hidden = true; }
     $("rootMet").innerHTML = METS.filter(function (x) { return F.metrics.indexOf(x[0]) >= 0; }).map(function (x) {
       return '<button type="button" class="toggle-btn' + (x[0] === state.rmet ? " active" : "") + '" data-rmet="' + x[0] + '">' + x[1] + "</button>";
@@ -2416,11 +2485,6 @@ if (typeof module !== "undefined") module.exports = nflEngine;
       h += "</div>";
     });
     var EP = (D.engine && D.engine.params) || {};
-    if (O) h += '<p class="so-note">WC and Div.: for the team starting at that seed, in the wild card round and, when it gets there, the divisional round, ' +
-      "the average playoff Elo of its opponent (Opp. Elo) or its average chance to win that game in the simulations (Win chance). " +
-      "Win chances are the ones each simulated game was played at: the playoff Elo gap (with that season's team-strength draw) × " + (EP.poMult || 1.2) +
-      ", plus " + (EP.poHfa || 38) + " for the home team, the higher seed. Wild card: 2 hosts 7, 3 hosts 6, 4 hosts 5, and the #1 seed has a bye; " +
-      "in the divisional round the #1 seed hosts the lowest remaining seed.</p>";
     return h;
   }
  document.addEventListener("click", function (e) {  // seed odds: opponent Elo or win chance in the two columns
@@ -2433,12 +2497,9 @@ if (typeof module !== "undefined") module.exports = nflEngine;
       x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false");
     });
   });
-  var SO_NOTE = " · teams at 15% or more are labeled, in alphabetical order; hover any slice for its percentage · grey is teams under 2%";
   if ($("seedOdds")) (function () {
     var W = WEEKS[LAST];
     $("seedOdds").innerHTML = seedOddsHtml(function (a, k) { return W.teams[a][6][k]; }, null, D.seedOpp);
-    $("seedOddsSub").textContent = "The current forecast: chance each team finishes with each seed" + (D.nSims ? ", from " + D.nSims.toLocaleString("en-US") + " simulated seasons" : "") +
-      " (" + W.label + ")" + SO_NOTE;
   })();
   function renderSim() {
     if (!EN || !simModel) return;
@@ -2993,7 +3054,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   /* ---------- Boot ---------- */
   var fromHash = (location.hash || "").replace("#", "").toUpperCase();
   if (BY[fromHash]) state.team = fromHash;
-  var PAGEHASH = { GAMES: "games", WINLOSE: "sp", WHATIF: "whatif", ROOT: "root", DRAFT: "draft", QB: "qb", SIM: "sim" };
+  var PAGEHASH = { GAMES: "games", WINLOSE: "sp", SEEDS: "seeds", WHATIF: "whatif", ROOT: "root", DRAFT: "draft", QB: "qb", SIM: "sim" };
   if (PAGEHASH[fromHash]) setPage(PAGEHASH[fromHash]);
   teamSel.value = state.team;
   renderSummary();
