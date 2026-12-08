@@ -356,6 +356,17 @@
     .so-bar { display: flex; gap: 2px; height: 30px; border-radius: 5px; overflow: hidden; background: var(--toggle-bg); }
     .so-seg { flex: 0 1 0; min-width: 0; background: var(--tc); display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
     .so-seg.so-oth { background: var(--border-dark); }
+    .so-row.so-x { grid-template-columns: 26px minmax(0, 1fr) 48px 48px; }
+    .so-w { display: none; }
+    .so-wrap.so-win .so-e { display: none; } .so-wrap.so-win .so-w { display: inline; }
+    .so-tog .toggle-btn { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 9px; }
+    .so-hd { margin-bottom: 6px; }
+    .so-hd .so-conf { grid-column: 1 / 3; margin: 0; }
+    .so-oh { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); text-align: right; }
+    .so-ov { font-size: 0.8rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+    .so-ov.so-bye { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); }
+    @media (max-width: 760px) { .so-row.so-x { grid-template-columns: 22px minmax(0, 1fr) 42px 42px; } .so-ov { font-size: 0.72rem; } }
+    .so-note { grid-column: 1 / -1; margin: 0; font-size: 0.78rem; color: var(--text-muted); }
     .so-seg .tchip { flex: none; font-size: 0.66rem; min-width: 2.9em; padding: 1px 4px 3px; box-shadow: inset 0 -2px 0 var(--ts), 0 0 0 1.5px rgba(255, 255, 255, 0.75); }
     .so-seg b { color: #fff; font-size: 0.76rem; font-weight: 800; font-variant-numeric: tabular-nums;
       text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 -1px 0 #000, 0 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000; }
@@ -783,11 +794,11 @@
       <div class="table-foot">Each run locks in your picks and simulates the rest of the season with the same model as the main forecast. The arrows compare it with the same number of seasons and the same random draws without your picks, so they show the effect of the picks rather than noise. Picking a future winner also counts as evidence about how good the two teams are: seasons where that result was more likely count for more, the same way the rooting guide works, so the more games you pick, the fewer seasons effectively count. Changing a past result changes the standings, not the Elo ratings that came after it.</div>
     </div>
     <div class="card table-card" id="wiSeedCard" hidden>
-      <div class="table-head"><div><h2 class="table-title">Seed odds with your picks</h2><div class="table-sub" id="wiSeedSub"></div></div></div>
+      <div class="table-head"><div><h2 class="table-title">Seed odds with your picks</h2><div class="table-sub" id="wiSeedSub"></div></div><div class="view-toggle so-tog" role="group" aria-label="Seed columns"><button class="toggle-btn active" type="button" data-som="elo" aria-pressed="true">Opp. Elo</button><button class="toggle-btn" type="button" data-som="win" aria-pressed="false">Win chance</button></div></div>
       <div class="so-wrap" id="wiSeedOdds"></div>
     </div>
     <div class="card table-card">
-      <div class="table-head"><div><h2 class="table-title">Seed odds now</h2><div class="table-sub" id="seedOddsSub"></div></div></div>
+      <div class="table-head"><div><h2 class="table-title">Seed odds now</h2><div class="table-sub" id="seedOddsSub"></div></div><div class="view-toggle so-tog" role="group" aria-label="Seed columns"><button class="toggle-btn active" type="button" data-som="elo" aria-pressed="true">Opp. Elo</button><button class="toggle-btn" type="button" data-som="win" aria-pressed="false">Win chance</button></div></div>
       <div class="so-wrap" id="seedOdds"></div>
     </div>
   </section>
@@ -1203,6 +1214,7 @@ function nflEngine(m, progress) {
     return win;
   }
 
+  var soE = [0, 1].map(function () { return [0, 1, 2, 3, 4, 5, 6].map(function () { return [0, 0, 0, 0, 0, 0]; }); });  // by seed: opp. Elo WC, weight, opp. Elo Div., weight, win chance WC, Div.
   var sdc = [mk(), mk(), mk(), mk(), mk(), mk(), mk()], made = mk(), dwin = mk(), seed1 = mk(), confW = mk(), sbW = mk(), wins = mk(), wsum = 0, w2 = 0, wt = 1;
   for (var s = 0; s < N; s++) {
     for (i = 0; i < n; i++) off[i] = (mult > 0 && (P.sd > 0 || P.rev > 0)) ? mult * (-(P.rev || 0) * (poElo[i] - 1500) + (P.sd > 0 ? P.sd * normal() : 0)) : 0;
@@ -1225,6 +1237,21 @@ function nflEngine(m, progress) {
       if (XD) XD.log = [];
       var wc = [poGame(seeds[1], seeds[6]), poGame(seeds[2], seeds[5]), poGame(seeds[3], seeds[4])];
       var surv = [seeds[0]].concat(wc).sort(function (x, y) { return pos[x] - pos[y]; });
+      if (!XD) {  // wild card: 2 v 7, 3 v 6, 4 v 5; divisional: #1 v the lowest remaining seed, and the other two
+        var soC = soE[cf === "AFC" ? 0 : 1], soPh = function (h, a) {  // the home team's chance, as poGame plays it
+          return 1 / (1 + Math.pow(10, -(((poElo[h] + off[h]) - (poElo[a] + off[a])) * P.poMult + P.poHfa) / poWidth));
+        };
+        [[1, 6], [2, 5], [3, 4]].forEach(function (pr) {
+          var ph = soPh(seeds[pr[0]], seeds[pr[1]]), x = soC[pr[0]], y = soC[pr[1]];
+          x[0] += wt * poElo[seeds[pr[1]]]; x[1] += wt; x[4] += wt * ph;
+          y[0] += wt * poElo[seeds[pr[0]]]; y[1] += wt; y[4] += wt * (1 - ph);
+        });
+        [[surv[0], surv[3]], [surv[1], surv[2]]].forEach(function (pr) {
+          var ph = soPh(pr[0], pr[1]), x = soC[pos[pr[0]]], y = soC[pos[pr[1]]];
+          x[2] += wt * poElo[pr[1]]; x[3] += wt; x[5] += wt * ph;
+          y[2] += wt * poElo[pr[0]]; y[3] += wt; y[5] += wt * (1 - ph);
+        });
+      }
       var d1 = poGame(surv[0], surv[3]), d2 = poGame(surv[1], surv[2]);
       var cw = pos[d1] < pos[d2] ? poGame(d1, d2) : poGame(d2, d1);
       confW[cw] += wt;
@@ -1243,7 +1270,9 @@ function nflEngine(m, progress) {
     if (progress && (s + 1) % 1000 === 0) progress(s + 1);
   }
   var fr = function (a) { return Array.prototype.map.call(a, function (v) { return v / wsum; }); };
-  return { poff: fr(made), div: fr(dwin), seed1: fr(seed1), conf: fr(confW), sb: fr(sbW), wins: fr(wins), seeds: sdc.map(fr), n: N, ess: Math.round(wsum * wsum / w2) };
+  var soAvg = function (c) { return c.map(function (x) { return [x[1] ? x[0] / x[1] : null, x[3] ? x[2] / x[3] : null, x[1] ? x[4] / x[1] : null, x[3] ? x[5] / x[3] : null]; }); };
+  return { poff: fr(made), div: fr(dwin), seed1: fr(seed1), conf: fr(confW), sb: fr(sbW), wins: fr(wins), seeds: sdc.map(fr), n: N,
+    seedOpp: { AFC: soAvg(soE[0]), NFC: soAvg(soE[1]) }, ess: Math.round(wsum * wsum / w2) };
 }
 if (typeof module !== "undefined") module.exports = nflEngine;
 </script>
@@ -2159,7 +2188,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
     var R = wiLast.res, B = wiBase, involved = {}, nCh = Object.keys(wiLast.picks).length;
     if (R.seeds) {
       var ix = function (a) { return ABBR.indexOf(a); };
-      $("wiSeedOdds").innerHTML = seedOddsHtml(function (a, k) { return R.seeds[k][ix(a)]; }, B && B.seeds ? function (a, k) { return B.seeds[k][ix(a)]; } : null);
+      $("wiSeedOdds").innerHTML = seedOddsHtml(function (a, k) { return R.seeds[k][ix(a)]; }, B && B.seeds ? function (a, k) { return B.seeds[k][ix(a)]; } : null, R.seedOpp);
       $("wiSeedSub").textContent = "Chance each team finishes with each seed in your what-if run (" + (nCh ? nCh + (nCh === 1 ? " changed game" : " changed games") : "no changes") +
         "); the hover text also shows the change from no picks" + SO_NOTE;
       $("wiSeedCard").hidden = false;
@@ -2362,12 +2391,16 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   function ordinal(n) { return n + (n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"); }
   function recTxt(r) { return r[0] + "-" + r[1] + (r[2] ? "-" + r[2] : ""); }
   function winSc(x) { var hw = x.w === x.h; return [hw ? x.s[1] : x.s[0], hw ? x.s[0] : x.s[1]]; }
-  function seedOddsHtml(P, B) {  // P(abbr, seed index) -> chance; B, if given, the no-picks chance for the hover text
+  function seedOddsHtml(P, B, O) {  // P(abbr, seed index) -> chance; B, if given, the no-picks chance for the hover text; O: first-game opponents
     var LBL = 0.15, MIN = 0.02, h = "";
     var chg = function (d) { d *= 100; return Math.abs(d) < 0.05 ? "no change" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1) + " pts"; };
     ["AFC", "NFC"].forEach(function (cf) {
       var ts = TEAMS.filter(function (t) { return t.conf === cf; });
-      h += '<div><div class="so-conf">' + cf + "</div>";
+      var OX = O && O[cf], ov = function (e, w) {
+        return '<div class="so-ov"><span class="so-e">' + (e == null ? "—" : Math.round(e)) + '</span><span class="so-w">' + (w == null ? "—" : pct(w)) + "</span></div>";
+      };
+      h += "<div>" + (OX ? '<div class="so-row so-x so-hd"><div class="so-conf">' + cf + '</div><div class="so-oh" title="Wild card round">WC</div>' +
+        '<div class="so-oh" title="Divisional round, when the team gets there">Div.</div></div>' : '<div class="so-conf">' + cf + "</div>");
       for (var k = 0; k < 7; k++) {
         var rows = ts.map(function (t) { return [t, P(t.abbr, k)]; }).sort(function (x, y) { return x[0].abbr < y[0].abbr ? -1 : 1; });
         var segs = "", oth = 0, othN = [];
@@ -2377,17 +2410,33 @@ if (typeof module !== "undefined") module.exports = nflEngine;
           segs += '<div class="so-seg" style="flex-grow:' + p.toFixed(4) + ";--tc:" + c[0] + '" title="' + r[0].name + ": " + tip + '">' + (p >= LBL ? chip(a) : "") + "</div>";
         });
         if (oth > 0) segs += '<div class="so-seg so-oth" style="flex-grow:' + oth.toFixed(4) + '" title="Under 2%: ' + othN.join(", ") + '"></div>';
-        h += '<div class="so-row' + (k === 4 ? " so-wc" : "") + '"><div class="so-lab">#' + (k + 1) + '</div><div class="so-bar" role="img" aria-label="' + cf + " #" + (k + 1) + " seed: " +
-          rows.filter(function (r) { return r[1] >= 0.005; }).map(function (r) { return r[0].abbr + " " + pct(r[1]); }).join(", ") + '">' + segs + "</div></div>";
+        h += '<div class="so-row' + (OX ? " so-x" : "") + (k === 4 ? " so-wc" : "") + '"><div class="so-lab">#' + (k + 1) + '</div><div class="so-bar" role="img" aria-label="' + cf + " #" + (k + 1) + " seed: " +
+          rows.filter(function (r) { return r[1] >= 0.005; }).map(function (r) { return r[0].abbr + " " + pct(r[1]); }).join(", ") + '">' + segs + "</div>" + (OX ? (k ? ov(OX[k][0], OX[k][2]) : '<div class="so-ov so-bye">Bye</div>') + ov(OX[k][1], OX[k][3]) : "") + "</div>";
       }
       h += "</div>";
     });
+    var EP = (D.engine && D.engine.params) || {};
+    if (O) h += '<p class="so-note">WC and Div.: for the team starting at that seed, in the wild card round and, when it gets there, the divisional round, ' +
+      "the average playoff Elo of its opponent (Opp. Elo) or its average chance to win that game in the simulations (Win chance). " +
+      "Win chances are the ones each simulated game was played at: the playoff Elo gap (with that season's team-strength draw) × " + (EP.poMult || 1.2) +
+      ", plus " + (EP.poHfa || 38) + " for the home team, the higher seed. Wild card: 2 hosts 7, 3 hosts 6, 4 hosts 5, and the #1 seed has a bye; " +
+      "in the divisional round the #1 seed hosts the lowest remaining seed.</p>";
     return h;
   }
+ document.addEventListener("click", function (e) {  // seed odds: opponent Elo or win chance in the two columns
+    var b = e.target.closest && e.target.closest("[data-som]");
+    if (!b) return;
+    var win = b.getAttribute("data-som") === "win";
+    document.querySelectorAll(".so-wrap").forEach(function (w) { w.classList.toggle("so-win", win); });
+    document.querySelectorAll("[data-som]").forEach(function (x) {
+      var on = (x.getAttribute("data-som") === "win") === win;
+      x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  });
   var SO_NOTE = " · teams at 15% or more are labeled, in alphabetical order; hover any slice for its percentage · grey is teams under 2%";
   if ($("seedOdds")) (function () {
     var W = WEEKS[LAST];
-    $("seedOdds").innerHTML = seedOddsHtml(function (a, k) { return W.teams[a][6][k]; });
+    $("seedOdds").innerHTML = seedOddsHtml(function (a, k) { return W.teams[a][6][k]; }, null, D.seedOpp);
     $("seedOddsSub").textContent = "The current forecast: chance each team finishes with each seed" + (D.nSims ? ", from " + D.nSims.toLocaleString("en-US") + " simulated seasons" : "") +
       " (" + W.label + ")" + SO_NOTE;
   })();
