@@ -649,7 +649,6 @@
         <button id="btnPageProj" class="toggle-btn active" type="button" data-page="proj">Projections</button>
         <button id="btnPageGames" class="toggle-btn" type="button" data-page="games">Game forecasts</button>
         <button id="btnPageSp" class="toggle-btn" type="button" data-page="sp">Win or lose</button>
-        <button id="btnPageSeeds" class="toggle-btn" type="button" data-page="seeds">Seed odds</button>
         <button id="btnPageWhatif" class="toggle-btn" type="button" data-page="whatif">What-if</button>
         <button id="btnPageSim" class="toggle-btn" type="button" data-page="sim">Simulate</button>
         <button id="btnPageRoot" class="toggle-btn" type="button" data-page="root">Rooting guide</button>
@@ -718,6 +717,10 @@
         </table>
       </div>
       <div class="table-foot">Elo is each team's rating going into its next game, including the adjustment for that game's starting quarterback (hover for the breakdown). Tiers by Elo: <span id="tierLegend"></span>. Win conf. means winning the AFC or NFC title game and reaching the Super Bowl. Wk Δ is the change in playoff odds from the week before, in percentage points. Select a team to see how its odds have moved.</div>
+    </div>
+    <div class="card table-card">
+      <div class="table-head"><div><h2 class="table-title">Seed odds</h2></div><div class="view-toggle so-tog" role="group" aria-label="Seed columns"><button class="toggle-btn active" type="button" data-som="elo" aria-pressed="true">Opp. Elo</button><button class="toggle-btn" type="button" data-som="win" aria-pressed="false">Win chance</button></div></div>
+      <div class="so-wrap" id="seedOdds"></div>
     </div>
   </section>
 
@@ -810,12 +813,6 @@
     <div class="card table-card" id="wiSeedCard" hidden>
       <div class="table-head"><div><h2 class="table-title">Seed odds with your picks</h2></div><div class="view-toggle so-tog" role="group" aria-label="Seed columns"><button class="toggle-btn active" type="button" data-som="elo" aria-pressed="true">Opp. Elo</button><button class="toggle-btn" type="button" data-som="win" aria-pressed="false">Win chance</button></div></div>
       <div class="so-wrap" id="wiSeedOdds"></div>
-    </div>
-  </section>
-  <section class="main-col" id="seedsView" aria-labelledby="seedsTitle" hidden>
-    <div class="card table-card">
-      <div class="table-head"><div><h2 class="table-title" id="seedsTitle">Seed odds</h2></div><div class="view-toggle so-tog" role="group" aria-label="Seed columns"><button class="toggle-btn active" type="button" data-som="elo" aria-pressed="true">Opp. Elo</button><button class="toggle-btn" type="button" data-som="win" aria-pressed="false">Win chance</button></div></div>
-      <div class="so-wrap" id="seedOdds"></div>
     </div>
   </section>
 
@@ -1944,7 +1941,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   });
   renderThemeToggle();
 
-  var VIEWS = { proj: "projView", games: "gamesView", sp: "spView", seeds: "seedsView", whatif: "whatifView", root: "rootView", draft: "draftView", qb: "qbView", sim: "simView" };
+  var VIEWS = { proj: "projView", games: "gamesView", sp: "spView", whatif: "whatifView", root: "rootView", draft: "draftView", qb: "qbView", sim: "simView" };
   function setPage(pg) {
     var btn = document.querySelector('[data-page="' + pg + '"]');
     state.page = btn && !btn.hidden ? pg : "proj";
@@ -3054,7 +3051,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   /* ---------- Boot ---------- */
   var fromHash = (location.hash || "").replace("#", "").toUpperCase();
   if (BY[fromHash]) state.team = fromHash;
-  var PAGEHASH = { GAMES: "games", WINLOSE: "sp", SEEDS: "seeds", WHATIF: "whatif", ROOT: "root", DRAFT: "draft", QB: "qb", SIM: "sim" };
+  var PAGEHASH = { GAMES: "games", WINLOSE: "sp", WHATIF: "whatif", ROOT: "root", DRAFT: "draft", QB: "qb", SIM: "sim" };
   if (PAGEHASH[fromHash]) setPage(PAGEHASH[fromHash]);
   teamSel.value = state.team;
   renderSummary();
