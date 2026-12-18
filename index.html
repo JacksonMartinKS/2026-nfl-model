@@ -2620,6 +2620,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
   var QB = D.qb && D.qb.list && D.qb.list.length && D.qb.cols ? D.qb : null;
   var QLO = 26, QHI = 300;
   var QTAG = { starter: "Starter", backup: "Backup", ir: "Injured Reserve", fa: "Free Agent" }, QORD = { starter: 0, backup: 1, ir: 2, fa: 3 };
+  function qtag(q) { return '<span class="qb-st ' + q.s + '">' + (QTAG[q.s] || q.s) + (q.o ? " (Out)" : "") + "</span>"; }  // q.o: ruled out of this week's game
   var QSORT = { qb: ["e", -1], team: ["e", -1], def: ["e", 1] };
   var QTITLE = { qb: "Quarterback Elo", team: "Team QB Elo", def: "Defense QB Elo Allowed" };
   state.qbTab = "qb"; state.qbSel = null;
@@ -2718,7 +2719,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
     var src = tab === "team" ? QB.team : QB.def;
     return Object.keys(src).filter(function (t) { return BY[t]; }).map(function (t) {
       var r = src[t], e = lastVal(r.h), p = atPre(r.h), o = { t: t, e: e, d: p == null || e == null ? null : e - p, r: r };
-      if (tab === "team") { var st = starterOf(t); o.sn = st ? st.n : null; o.se = st ? st.e : null; o.a = st ? st.a : null; }
+      if (tab === "team") { var st = starterOf(t); o.sn = st ? st.n : null; o.so = st ? st.o : null; o.se = st ? st.e : null; o.a = st ? st.a : null; }
       else o.v = e == null ? null : e - defAvgNow;
       return o;
     });
@@ -2730,12 +2731,12 @@ if (typeof module !== "undefined") module.exports = nflEngine;
       case "t":
         if (tab !== "qb") return chip(r.t) + '<span class="t-name">' + nick(BY[r.t]) + "</span>";
         return q.t ? chip(q.t) + (q.y && String(q.y) !== QYEAR ? '<span class="qb-yr">’' + String(q.y).slice(2) + "</span>" : "") : '<span class="dl flat">—</span>';
-      case "s": return '<span class="qb-st ' + q.s + '">' + (QTAG[q.s] || q.s) + "</span>";
+      case "s": return qtag(q);
       case "e": return '<span class="qb-elo">' + rnd(r.e) + "</span>";
       case "sp": return tab === "qb" ? spark(q.l20, QB.avg) : spark(r.r.g, tab === "def" ? defAvgNow : QB.avg);
       case "a": case "d": case "v": return sgn1(r[k]);
       case "g": case "gs": return r[k] == null ? "—" : String(r[k]);
-      case "sn": return r.sn || "—";
+      case "sn": return r.sn ? r.sn + (r.so ? ' <span class="qb-st">(Out)</span>' : "") : "—";
       case "se": return rnd(r.se);
       case "lg":
         if (tab === "qb") return '<span class="qb-last">' + q.lg + "</span>";
@@ -2844,7 +2845,7 @@ if (typeof module !== "undefined") module.exports = nflEngine;
     if (tab === "qb") {
       var q = qbByName(state.qbSel) || QB.list[0];
       title = q.n;
-      sub = (q.t ? chip(q.t) + BY[q.t].name : q.s === "fa" ? "No team" : "No team") + ' · <span class="qb-st ' + q.s + '">' + (QTAG[q.s] || q.s) + "</span>" +
+      sub = (q.t ? chip(q.t) + BY[q.t].name : q.s === "fa" ? "No team" : "No team") + ' · ' + qtag(q) +
         (q.sty ? '<span class="qp-sty">' + q.sty.join(" · ") + "</span>" : "");
       bigLab = "QB Elo"; big = rnd(q.e); h = q.h; ref = QB.avg; refLab = "Avg starter"; chartLab = "QB Elo" + since;
       meta = [["Rank", "#" + rankOf(QB.list.map(function (x) { return x.e; }), q.e) + " of " + QB.list.length], ["vs. team QB", sgn1(q.a)], ["Since preseason", sgn1(q.e - q.p)]];
@@ -2860,10 +2861,10 @@ if (typeof module !== "undefined") module.exports = nflEngine;
         var st = starterOf(t);
         sub = "Team QB Elo · #" + rankOf(all, e) + " of " + all.length;
         bigLab = "Team QB Elo"; big = rnd(e); ref = QB.avg; refLab = "Avg starter"; chartLab = "Team QB Elo" + since;
-        meta = [["Starter", st ? st.n : "—"], ["Starter Elo", st ? rnd(st.e) : "—"], ["QB adj.", st ? sgn1(st.a) : "—"]];
+        meta = [["Starter", st ? st.n + (st.o ? " (Out)" : "") : "—"], ["Starter Elo", st ? rnd(st.e) : "—"], ["QB adj.", st ? sgn1(st.a) : "—"]];
         var qs = QB.list.filter(function (x) { return x.t === t; }).sort(function (x, y) { return y.e - x.e; });
         body = '<div class="qp-sec">' + nick(BY[t]) + " quarterbacks</div>" + qs.map(function (x) {
-          return '<button type="button" class="qp-row" data-qbgo="' + x.n + '"><span><b>' + x.n + '</b> <span class="qb-st ' + x.s + '">' + (QTAG[x.s] || x.s) + '</span></span><span class="qp-mut">' +
+          return '<button type="button" class="qp-row" data-qbgo="' + x.n + '"><span><b>' + x.n + '</b> ' + qtag(x) + '</span><span class="qp-mut">' +
             x.gs + (x.gs === 1 ? " start" : " starts") + '</span><span class="qp-num">' + rnd(x.e) + "</span></button>";
         }).join("") + '<p class="chart-note">Pick a quarterback to see where his rating comes from.</p>';
         var tl = r.log || [];
