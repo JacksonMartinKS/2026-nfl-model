@@ -19,7 +19,7 @@
   "Malik Willis": ["starter", "MIA"],
   "Kyle McCord": ["backup", "MIA"],
   "Fernando Mendoza": ["starter", "LV"],
-  "Drake Maye": "ir",
+  "Drake Maye": ["starter", "NE"],
   "Daniel Jones": ["backup", "ATL"],
   "Michael Penix": "ir",
   "Andy Dalton": ["starter", "ATL"],
@@ -32,7 +32,7 @@
   "Cooper Rush": ["backup", "TB"],
   "Sam Darnold": ["starter", "SEA"],
   "Joe Milton III": ["starter", "PHI"],
-  "Tommy Devito": ["starter", "NE"],
+  "Tommy Devito": ["backup", "NE"],
   "Tua Tagovailoa": "fa",
   "DJ Uiagalelei": ["backup", "LAC"],
   "Tyler Shough": "ir",
@@ -40,7 +40,7 @@
   "Drew Lock": "ir"
  },
  "out": {
-  "Trevor Lawrence": 15
+  "Drake Maye": 15
  },
  "notes": {
   "Gardner Minshew": "UCL tear, on IR for the season (Nov 2026)",
@@ -49,7 +49,8 @@
   "Deshaun Watson": "season-ending leg surgery, on IR (Dec 2026)",
   "Malik Willis": "activated from IR (core/groin), expected to start Week 15 vs GB (Dec 19, 2026)",
   "Kyle McCord": "back to backup with Willis activated from IR (Dec 19, 2026)",
-  "Drake Maye": "ankle, likely out for the season",
+  "Drake Maye": "fractured fibula (Nov 15); not on IR, ruled out vs KC in Week 15 (Dec 2026)",
+  "Tommy Devito": "filling in for Maye; ribs, questionable but expected to start vs KC (Dec 2026)",
   "Daniel Jones": "released by the Colts (Nov 20, 2026)",
   "Michael Penix": "Grade 2 AC sprain (throwing shoulder); eligible to return Week 18 (Dec 2026)",
   "Andy Dalton": "starting with Penix on IR (Dec 2026)",
@@ -58,7 +59,6 @@
   "Josh Johnson": "signed Nov 9",
   "Cooper Rush": "signed with Mayfield out (foot strain)",
   "Sam Darnold": "quad/ribs; expected back after the Week 11 bye",
-  "Joe Milton III": "took over from McKee in Week 9 (Hurts on IR)",
-  "Trevor Lawrence": "concussion, ruled out vs HOU (Dec 18, 2026)"
+  "Joe Milton III": "took over from McKee in Week 9 (Hurts on IR)"
  }
 }
